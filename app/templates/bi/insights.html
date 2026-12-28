@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}AI BI Insights · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / AI Insights{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">AI Business Intelligence Assistant</h3>
+    <div class="text-body-secondary small">Ask plain-English BI questions, detect anomalies, forecast next month, or auto-generate a multi-chart dashboard.</div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end mb-3">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold mb-1">Target Dataset</label>
+        <select class="form-select form-select-sm" id="insDataset">
+          {% for d in datasets %}<option value="{{ d.id }}">{{ d.original_name }} ({{ '{:,}'.format(d.n_rows) }} rows)</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label small fw-semibold mb-1">Ask AI BI Assistant</label>
+        <div class="input-group input-group-sm">
+          <input type="text" class="form-control" id="insPrompt" placeholder="e.g. Create a sales dashboard or Forecast next month's revenue…">
+          <button class="btn btn-outline-primary" id="insAskBtn">Analyze</button>
+          <button class="btn btn-primary" id="insAutoDashBtn"><i data-lucide="sparkles" style="width:14px;height:14px"></i> Auto-Create Dashboard</button>
+        </div>
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Create a sales dashboard</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Show monthly revenue by region</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Compare this year's sales with last year</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Identify the top five products</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Find underperforming regions</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Generate a customer segmentation chart</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Detect unusual patterns</button>
+      <button class="btn btn-sm btn-outline-secondary chip ins-chip" type="button">Forecast next month's revenue</button>
+    </div>
+  </div>
+</div>
+
+<div id="insLoader" class="text-center py-4 d-none">
+  <div class="spinner-border text-primary" role="status"></div>
+  <div class="small text-body-secondary mt-2">Inspecting columns, running pandas computations &amp; building visualizations…</div>
+</div>
+
+<div id="insResultArea" class="d-none">
+  <div class="card mb-3">
+    <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+      <span>AI BI Explanation</span>
+      <div id="insDashLinkWrap"></div>
+    </div>
+    <div class="card-body">
+      <div id="insSummaryText" style="white-space:pre-wrap"></div>
+    </div>
+  </div>
+  <div id="insSingleChartWrap" class="card mb-3 d-none">
+    <div class="card-body"><div class="chart-box" id="insSingleChart"></div></div>
+  </div>
+  <div id="insWidgetsGrid" class="row g-3"></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bi_insights.js') }}"></script>
+{% endblock %}
+

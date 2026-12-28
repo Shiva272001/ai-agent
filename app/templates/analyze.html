@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}{{ 'AI Chat-to-Excel' if initial_mode == 'chat_excel' else ('Manual Data Analysis' if initial_mode == 'manual' else 'New analysis') }} · AI Data Analyst BI{% endblock %}
+{% block breadcrumb %}{{ 'AI Chat-to-Excel' if initial_mode == 'chat_excel' else ('Manual Data Analysis' if initial_mode == 'manual' else 'New Analysis') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">Multi-Agent Analysis Workspace</h3>
+    <div class="text-body-secondary small">Upload a file, enter data manually, or describe your data in chat—all powered by Gemini &amp; LangGraph agents.</div>
+  </div>
+  <span class="badge text-bg-{{ 'success' if gemini_ready else 'warning' }}" title="Set GEMINI_API_KEY in .env">
+    <i class="bi bi-stars"></i> Gemini {{ 'connected' if gemini_ready else 'key missing: rule-based mode' }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="{{ 'col-12' if initial_mode == 'chat_excel' else 'col-lg-6' }}" id="dataInputCol">
+    <div class="card h-100">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold"><i class="bi bi-database"></i> 1. Data Input</span>
+        <ul class="nav nav-pills nav-pills-sm gap-1" id="inputModeTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 px-2 small {{ 'active' if initial_mode not in ('manual', 'chat_excel') }}" id="uploadModeTab" data-bs-toggle="pill" data-bs-target="#paneUpload" type="button" role="tab">
+              Upload Dataset
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 px-2 small {{ 'active' if initial_mode == 'manual' }}" id="manualModeTab" data-bs-toggle="pill" data-bs-target="#paneManual" type="button" role="tab">
+              Enter Data Manually
+            </button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link py-1 px-2 small {{ 'active' if initial_mode == 'chat_excel' }}" id="chatExcelModeTab" data-bs-toggle="pill" data-bs-target="#paneChatExcel" type="button" role="tab">
+              AI Chat-to-Excel
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card-body tab-content">
+        <!-- Tab 1: Upload Dataset -->
+        <div class="tab-pane fade {{ 'show active' if initial_mode not in ('manual', 'chat_excel') }}" id="paneUpload" role="tabpanel">
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <i class="bi bi-cloud-arrow-up fs-1 text-primary"></i>
+            <div class="fw-medium">Drop a CSV, Excel, PDF or JSON file here</div>
+            <div class="small text-body-secondary">or click to browse (.csv, .xlsx, .pdf, .json)</div>
+            <input type="file" id="fileInput" accept=".csv,.xlsx,.pdf,.json" hidden>
+          </label>
+          <div id="uploadStatus" class="small mt-2"></div>
+          <label class="form-label mt-3 small fw-semibold">Active dataset</label>
+          <select id="datasetSelect" class="form-select">
+            <option value="">Select a dataset…</option>
+            {% for d in datasets %}<option value="{{ d.id }}" {{ 'selected' if selected_dataset == d.id }}>{{ d.original_name }} ({{ '{:,}'.format(d.n_rows) }} rows)</option>{% endfor %}
+          </select>
+          <div id="preview" class="mt-3 table-responsive small"></div>
+        </div>
+
+        <!-- Tab 2: Manual Data Entry -->
+        <div class="tab-pane fade {{ 'show active' if initial_mode == 'manual' }}" id="paneManual" role="tabpanel">
+          <div class="row g-2 align-items-end mb-2">
+            <div class="col-sm-7">
+              <label class="form-label small fw-semibold mb-1">Dataset Name</label>
+              <input type="text" class="form-control form-control-sm" id="manualDatasetName" value="Student Travel Expenses" placeholder="Enter dataset name…">
+            </div>
+            <div class="col-sm-5 d-flex justify-content-sm-end gap-1">
+              <button class="btn btn-sm btn-outline-secondary" type="button" id="manualSampleBtn">Load Sample</button>
+              <span class="badge text-bg-secondary align-self-center" id="manualDimBadge">5 × 6</span>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap gap-1 mb-2">
+            <button class="btn btn-sm btn-outline-primary" type="button" id="manualAddRowBtn"><i data-lucide="plus" style="width:14px;height:14px"></i> Add New Row</button>
+            <button class="btn btn-sm btn-outline-primary" type="button" id="manualAddColBtn"><i data-lucide="columns-3" style="width:14px;height:14px"></i> Add Column</button>
+            <button class="btn btn-sm btn-outline-success" type="button" id="manualSaveBtn"><i data-lucide="save" style="width:14px;height:14px"></i> Save Dataset</button>
+            <button class="btn btn-sm btn-outline-danger ms-auto" type="button" id="manualClearBtn"><i data-lucide="trash-2" style="width:14px;height:14px"></i> Clear All Data</button>
+          </div>
+
+          <div class="table-responsive border rounded-3" style="max-height:310px;overflow:auto">
+            <table class="table table-sm table-bordered align-middle mb-0 small" id="manualGridTable">
+              <thead class="sticky-top bg-body-tertiary"></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div id="manualStatus" class="small mt-2"></div>
+          <div class="d-flex justify-content-end mt-2">
+            <button class="btn btn-primary btn-sm px-3" type="button" id="manualAnalyzeBtn">
+              <i data-lucide="sparkles" style="width:15px;height:15px"></i> Analyze Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 3: AI Chat-to-Excel ("Describe Your Data") -->
+        <div class="tab-pane fade {{ 'show active' if initial_mode == 'chat_excel' }}" id="paneChatExcel" role="tabpanel">
+          <div class="ce-stepper mb-3" id="ceStepper" aria-label="Chat-to-Excel progress">
+            <div class="ce-step active" data-ce-step="1"><span>1</span><div><strong>Describe</strong><small>Tell AI about the data</small></div></div>
+            <div class="ce-step" data-ce-step="2"><span>2</span><div><strong>Review</strong><small>Edit and validate records</small></div></div>
+            <div class="ce-step" data-ce-step="3"><span>3</span><div><strong>Create</strong><small>Generate Excel or analyze</small></div></div>
+          </div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <div>
+              <h5 class="mb-0 fw-bold">Describe Your Data</h5>
+              <div class="text-body-secondary small">Simply tell AI about your data. I'll organize it into Excel and analyze it for you.</div>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary" type="button" id="ceResetBtn">
+              <i data-lucide="rotate-ccw" style="width:14px;height:14px"></i> New Session
+            </button>
+          </div>
+
+          <div class="row g-3">
+            <!-- LEFT SIDE: Conversational Chat -->
+            <div class="col-lg-5 d-flex flex-column ce-chat-column">
+              <div id="ceChatFeed" class="chat ce-chat-feed mb-2" style="min-height:280px;max-height:360px"></div>
+              <div class="ce-suggestions mb-2">
+                <button class="ce-suggestion ce-chip" type="button" data-prompt="Today I want to record student travel expenses from school to home. Rahul is in class 6 and spends 30 rupees on the school bus. Aman is in class 7 and spends 40 rupees on an auto. Priya is in class 8 and spends 25 rupees on an e-rickshaw. Simran is in class 9 and walks home without spending money."><i data-lucide="graduation-cap"></i><span>Record student travel expenses</span></button>
+                <button class="ce-suggestion ce-chip" type="button" data-prompt="Add another student named Karan, class 8, who spends ₹50 on an auto."><i data-lucide="user-plus"></i><span>Add a student</span></button>
+                <button class="ce-suggestion ce-chip" type="button" data-prompt="Change Rahul's expense from ₹30 to ₹35."><i data-lucide="pencil"></i><span>Update a value</span></button>
+                <button class="ce-suggestion ce-chip" type="button" data-prompt="Add a distance column."><i data-lucide="columns-3"></i><span>Add a column</span></button>
+              </div>
+              <div class="ce-composer">
+                <textarea id="ceMessageInput" class="form-control" rows="2" maxlength="3000" placeholder="Describe your data in English or Hinglish..."></textarea>
+                <div class="ce-composer-footer">
+                  <span class="small text-body-secondary"><span id="ceCharCount">0</span>/3000</span>
+                  <button class="btn btn-primary btn-sm" type="button" id="ceSendBtn"><i data-lucide="send" style="width:15px;height:15px"></i><span>Send</span></button>
+                </div>
+              </div>
+            </div>
+
+            <!-- RIGHT SIDE: Extracted Dataset Preview & Validation -->
+            <div class="col-lg-7 ce-preview-column">
+              <div class="ce-preview-toolbar mb-2">
+                <input type="text" class="form-control form-control-sm ce-dataset-name" id="ceDatasetName" placeholder="Dataset name">
+                <div class="ce-status-pills">
+                  <span class="badge text-bg-secondary" id="ceRowBadge">0 rows</span>
+                  <span class="badge text-bg-secondary" id="ceColBadge">0 cols</span>
+                  <span class="badge text-bg-warning" id="ceValidBadge">Waiting for data</span>
+                  <span class="badge text-bg-secondary" id="ceExcelBadge">Excel not generated</span>
+                </div>
+              </div>
+
+              <div id="ceValidationNotes" class="alert alert-warning py-1 px-2 small d-none mb-2"></div>
+
+              <div class="d-flex flex-wrap gap-1 mb-2">
+                <div class="ce-table-search d-flex align-items-center flex-grow-1">
+                  <i data-lucide="search" style="width:14px;height:14px"></i>
+                  <input type="search" class="form-control form-control-sm border-0" id="ceTableSearch" placeholder="Search extracted data">
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" type="button" id="ceEditToggleBtn"><i data-lucide="pencil" style="width:14px;height:14px"></i> Edit Data</button>
+                <button class="btn btn-sm btn-outline-primary d-none ce-edit-ctrl" type="button" id="ceAddRowBtn"><i data-lucide="plus" style="width:14px;height:14px"></i> Row</button>
+                <button class="btn btn-sm btn-outline-primary d-none ce-edit-ctrl" type="button" id="ceAddColBtn"><i data-lucide="columns-3" style="width:14px;height:14px"></i> Column</button>
+                <button class="btn btn-sm btn-success ms-auto ce-primary-action" type="button" id="ceConfirmExcelBtn"><i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i> Generate Excel</button>
+              </div>
+
+              <div class="table-responsive border rounded-3" style="max-height:290px;overflow:auto">
+                <table class="table table-sm table-bordered align-middle mb-0 small" id="cePreviewTable">
+                  <thead class="sticky-top bg-body-tertiary"></thead>
+                  <tbody><tr><td class="text-center text-body-secondary py-5">Send a message on the left to extract structured records.</td></tr></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- BOTTOM BAR: Analyze & Download -->
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top">
+            <input type="text" class="form-control form-control-sm flex-grow-1" id="ceAnalysisPrompt" style="min-width:220px" placeholder="Step 3 (Optional): Ask an analysis question (e.g. Which student has the highest expense?)…">
+            <button class="btn btn-primary btn-sm" type="button" id="ceAnalyzeBtn"><i data-lucide="sparkles" style="width:14px;height:14px"></i> Analyze Data</button>
+            <a class="btn btn-outline-success btn-sm disabled" id="ceDownloadExcelBtn" href="/api/chat-excel/download/excel"><i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i> Download Excel</a>
+            <a class="btn btn-outline-primary btn-sm disabled" id="ceDownloadPdfBtn" href="#"><i data-lucide="file-text" style="width:14px;height:14px"></i> Download PDF Report</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="{{ 'col-12' if initial_mode == 'chat_excel' else 'col-lg-6' }}" id="askAgentsCol">
+    <div class="card h-100">
+      <div class="card-header fw-semibold"><i class="bi bi-chat-dots"></i> 2. Ask the AI Agents</div>
+      <div class="card-body d-flex flex-column">
+        <div id="chat" class="chat">
+          <div class="msg assistant">Hi! Upload a dataset, switch to <b>Enter Data Manually</b>, or use <b>AI Chat-to-Excel</b>, then ask any question—maximum expense, averages, transport comparison, 22-day monthly projection, or PDF report.</div>
+        </div>
+        <div class="chips my-2">
+          <button class="btn btn-sm btn-outline-secondary chip" type="button">Analyze my data, identify the top five products, calculate monthly revenue, detect sales trends, create visualizations, and generate a PDF report.</button>
+          <button class="btn btn-sm btn-outline-secondary chip" type="button">Analyze the maximum expense of students, compare transportation expenses, calculate average and total expenses, and generate a PDF report.</button>
+          <button class="btn btn-sm btn-outline-secondary chip" type="button">Identify students spending more than ₹50 daily and calculate monthly expenses assuming 22 working days.</button>
+          <button class="btn btn-sm btn-outline-secondary chip" type="button">Find the relationship between distance and travel expense and identify unusual expense records.</button>
+        </div>
+        <div class="input-group">
+          <textarea id="prompt" class="form-control" rows="2" maxlength="2000" placeholder="Ask a question about your uploaded, manual, or extracted dataset…"></textarea>
+          <button class="btn btn-primary" id="sendBtn"><i class="bi bi-send"></i> Run</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-diagram-3"></i> Agent workflow <span class="text-body-secondary small fw-normal">(live from the LangGraph run)</span></span>
+    <span class="small text-body-secondary" id="wfProgressLabel">Idle</span>
+  </div>
+  <div class="card-body">
+    <div class="progress mb-3 d-none" id="wfProgressBarWrap" style="height:6px"><div class="progress-bar progress-bar-striped progress-bar-animated" id="wfProgressBar" style="width:0%"></div></div>
+    <div id="workflow" class="workflow"></div>
+  </div>
+</div>
+
+<div id="results" class="mt-3 d-none">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h4 class="mb-0">Results</h4>
+    <div id="downloads" class="d-flex flex-wrap gap-2"></div>
+  </div>
+  <div id="statCards" class="row g-3 mb-3"></div>
+  <div class="card mb-3"><div class="card-header fw-semibold">AI Insights &amp; Summary</div><div class="card-body" id="narrative"></div></div>
+  <div id="chartGrid" class="row g-3 mb-3"></div>
+  <div id="details"></div>
+</div>
+<div id="app-data" data-run-id="{{ run_id or '' }}" data-initial-mode="{{ initial_mode or 'upload' }}" hidden></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analyze.js') }}"></script>
+{% endblock %}

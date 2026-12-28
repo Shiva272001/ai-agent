@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Data Modeling · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / Data Modeling{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">Power BI-Style Data Modeling</h3>
+    <div class="text-body-secondary small">Connect datasets via primary/foreign keys, define 1:1 / 1:N / N:M relationships, and build safe DAX-inspired formulas.</div>
+  </div>
+</div>
+
+<!-- Interactive Relationship Diagram -->
+<div class="card mb-4">
+  <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+    <span>Interactive Relationship Diagram (Drag table cards)</span>
+    <span class="small text-body-secondary" id="relCountBadge">0 relationships</span>
+  </div>
+  <div class="card-body p-2">
+    <div class="model-canvas" id="modelCanvas">
+      <svg id="modelSvg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1"></svg>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Create Relationship -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Table Relationships</div>
+      <div class="card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-md-6"><label class="form-label small mb-1">Left Table (Primary)</label><select class="form-select form-select-sm" id="relLeftDs"></select></div>
+          <div class="col-md-6"><label class="form-label small mb-1">Left Key Column</label><select class="form-select form-select-sm" id="relLeftCol"></select></div>
+          <div class="col-md-6"><label class="form-label small mb-1">Right Table (Foreign)</label><select class="form-select form-select-sm" id="relRightDs"></select></div>
+          <div class="col-md-6"><label class="form-label small mb-1">Right Key Column</label><select class="form-select form-select-sm" id="relRightCol"></select></div>
+          <div class="col-md-4"><label class="form-label small mb-1">Cardinality</label>
+            <select class="form-select form-select-sm" id="relCard">
+              <option value="one_to_many">One-to-Many (1:N)</option>
+              <option value="one_to_one">One-to-One (1:1)</option>
+              <option value="many_to_many">Many-to-Many (N:M)</option>
+            </select>
+          </div>
+          <div class="col-md-4"><label class="form-label small mb-1">Join Type</label>
+            <select class="form-select form-select-sm" id="relJoin">
+              <option value="left">Left Join</option><option value="inner">Inner Join</option><option value="outer">Full Outer</option>
+            </select>
+          </div>
+          <div class="col-md-4 d-flex align-items-end">
+            <button class="btn btn-primary btn-sm w-100" id="createRelBtn">Add Relationship</button>
+          </div>
+        </div>
+        <div id="relList" class="list-group list-group-flush small"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAX-Inspired Calculated Columns & Measures -->
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">Calculated Columns &amp; DAX Measures</div>
+      <div class="card-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-5"><label class="form-label small mb-1">Target Dataset</label><select class="form-select form-select-sm" id="calcDs"></select></div>
+          <div class="col-md-4"><label class="form-label small mb-1">Field Name</label><input type="text" class="form-control form-control-sm" id="calcName" placeholder="e.g. Margin_Pct"></div>
+          <div class="col-md-3"><label class="form-label small mb-1">Kind</label>
+            <select class="form-select form-select-sm" id="calcKind"><option value="column">Column</option><option value="measure">Measure</option></select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small mb-1">DAX Expression <span class="text-body-secondary">(SUM, AVG, COUNT, MIN, MAX, DIVIDE, IF, ROUND, CALCULATE)</span></label>
+          <textarea class="form-control form-control-sm font-monospace" id="calcExpr" rows="2" placeholder="DIVIDE([Revenue], [Quantity], 0)"></textarea>
+        </div>
+        <div class="d-flex gap-2 mb-2">
+          <button class="btn btn-outline-secondary btn-sm" id="testCalcBtn">Test Formula</button>
+          <button class="btn btn-primary btn-sm" id="saveCalcBtn">Save Field</button>
+          <button class="btn btn-outline-info btn-sm ms-auto" id="previewModelBtn">Preview Joined Model</button>
+        </div>
+        <div id="calcTestOut" class="small mb-2"></div>
+        <div id="calcFieldsList" class="list-group list-group-flush small"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-3 d-none" id="modelPreviewCard">
+  <div class="card-header fw-semibold">Modeled Data &amp; Measures Preview</div>
+  <div class="card-body">
+    <div id="modelMeasuresBadges" class="mb-2 d-flex flex-wrap gap-2"></div>
+    <div class="table-responsive"><table class="table table-sm table-striped small mb-0" id="modelPreviewTable"></table></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bi_modeling.js') }}"></script>
+{% endblock %}
+

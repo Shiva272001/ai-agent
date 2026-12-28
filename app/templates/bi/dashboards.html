@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Builder · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / Dashboard Builder{% endblock %}
+{% block head_extra %}
+<link href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" rel="stylesheet">
+{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <h3 class="mb-0 fw-bold">BI Dashboard Builder</h3>
+    <select class="form-select form-select-sm" id="biDashSelect" style="width:240px">
+      {% for d in dashboards %}<option value="{{ d.id }}" {{ 'selected' if selected_id == d.id }}>{{ d.title }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-outline-primary" id="newDashBtn"><i data-lucide="plus" style="width:14px;height:14px"></i> New</button>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-sm btn-outline-secondary" id="addWidgetModalBtn" data-bs-toggle="modal" data-bs-target="#widgetModal"><i data-lucide="plus-square" style="width:14px;height:14px"></i> Add Widget</button>
+    <button class="btn btn-sm btn-outline-secondary" id="saveLayoutBtn"><i data-lucide="save" style="width:14px;height:14px"></i> Save Layout</button>
+    <button class="btn btn-sm btn-outline-secondary" id="dupDashBtn"><i data-lucide="copy" style="width:14px;height:14px"></i> Duplicate</button>
+    <button class="btn btn-sm btn-outline-secondary" id="shareDashBtn" data-bs-toggle="modal" data-bs-target="#shareModal"><i data-lucide="share-2" style="width:14px;height:14px"></i> Share</button>
+    <button class="btn btn-sm btn-outline-secondary" id="exportPngBtn"><i data-lucide="image" style="width:14px;height:14px"></i> PNG</button>
+    <a class="btn btn-sm btn-primary" id="exportPdfBtn" href="#"><i data-lucide="file-text" style="width:14px;height:14px"></i> PDF</a>
+    <button class="btn btn-sm btn-outline-danger" id="delDashBtn"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
+  </div>
+</div>
+
+<!-- Dashboard Slicers & Settings Bar -->
+<div class="card card-body py-2 mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <input type="text" class="form-control form-control-sm" id="dashTitleInput" placeholder="Dashboard Title">
+    </div>
+    <div class="col-md-2">
+      <input type="date" class="form-control form-control-sm" id="biSlicerFrom" title="Start date">
+    </div>
+    <div class="col-md-2">
+      <input type="date" class="form-control form-control-sm" id="biSlicerTo" title="End date">
+    </div>
+    <div class="col-md-2">
+      <input type="search" class="form-control form-control-sm" id="biSlicerSearch" placeholder="Cross-filter / search…">
+    </div>
+    <div class="col-md-2">
+      <select class="form-select form-select-sm" id="biAutoRefresh" title="Auto-refresh interval">
+        <option value="0">Auto-refresh: Off</option>
+        <option value="15">Every 15s</option>
+        <option value="30">Every 30s</option>
+        <option value="60">Every 60s</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-flex gap-1">
+      <button class="btn btn-sm btn-outline-secondary w-100" id="biApplySlicer">Apply</button>
+    </div>
+  </div>
+  <div class="mt-2 d-flex align-items-center gap-2 d-none" id="crossFilterBanner">
+    <span class="badge text-bg-info" id="crossFilterLabel"></span>
+    <button class="btn btn-link btn-sm p-0" id="clearCrossFilter">Clear cross-filter</button>
+  </div>
+</div>
+
+<!-- Drag & Drop GridStack Canvas -->
+<div id="biCanvasWrap">
+  <div class="grid-stack" id="biGrid"></div>
+  <div id="biEmptyDash" class="card card-body text-center py-5 d-none">
+    <i data-lucide="layout-dashboard" class="text-primary mx-auto mb-2" style="width:40px;height:40px"></i>
+    <h5>This dashboard has no widgets yet</h5>
+    <p class="text-body-secondary small mb-3">Add charts or KPI cards here, build one in Visualization Studio, or ask the AI BI Assistant to auto-generate a dashboard.</p>
+    <div class="d-flex justify-content-center gap-2">
+      <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#widgetModal">Add First Widget</button>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('bi.ai_insights') }}">AI Auto-Build</a>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Customize Widget Modal -->
+<div class="modal fade" id="widgetModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Add Dashboard Widget</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small fw-semibold">Widget Title</label><input type="text" class="form-control form-control-sm" id="wTitle" placeholder="e.g. Monthly Revenue"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Description</label><input type="text" class="form-control form-control-sm" id="wDesc" placeholder="Optional subtitle"></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Dataset</label>
+            <select class="form-select form-select-sm" id="wDataset">{% for d in datasets %}<option value="{{ d.id }}">{{ d.original_name }}</option>{% endfor %}</select>
+          </div>
+          <div class="col-6"><label class="form-label small fw-semibold">Chart Type</label>
+            <select class="form-select form-select-sm" id="wType">{% for ct in chart_types %}<option value="{{ ct.id }}">{{ ct.label }}</option>{% endfor %}</select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small fw-semibold">X-Axis / Dimension</label><select class="form-select form-select-sm" id="wX"></select></div>
+          <div class="col-6"><label class="form-label small fw-semibold">Y-Axis / Measure</label><select class="form-select form-select-sm" id="wY"></select></div>
+        </div>
+        <div class="row g-2">
+          <div class="col-6"><label class="form-label small fw-semibold">Aggregation</label>
+            <select class="form-select form-select-sm" id="wAgg"><option value="sum">SUM</option><option value="mean">AVG</option><option value="count">COUNT</option></select>
+          </div>
+          <div class="col-6"><label class="form-label small fw-semibold">Accent Color</label><input type="color" class="form-control form-control-sm form-control-color w-100" id="wColor" value="#6366f1"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="saveWidgetBtn">Add to Canvas</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Share Modal -->
+<div class="modal fade" id="shareModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Share Dashboard</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <label class="form-label small fw-semibold">Access Permission</label>
+        <select class="form-select form-select-sm mb-3" id="sharePermSelect">
+          <option value="private">Private (Only me)</option>
+          <option value="view">Anyone with link can View</option>
+          <option value="edit">Anyone with link can View &amp; Filter</option>
+        </select>
+        <div id="shareUrlBox" class="input-group input-group-sm d-none">
+          <input type="text" class="form-control" id="shareUrlInput" readonly>
+          <button class="btn btn-outline-secondary" id="copyShareUrl">Copy</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="saveShareBtn">Update Sharing</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="{{ url_for('static', filename='js/bi_dashboards.js') }}"></script>
+{% endblock %}
+

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}AI Data Analyst · Enterprise BI{% endblock %}</title>
+  <script>document.documentElement.setAttribute('data-bs-theme', localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  {% block head_extra %}{% endblock %}
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% if current_user.is_authenticated %}
+<aside class="sidebar" id="appSidebar">
+  <a class="brand" href="{{ url_for('main.dashboard') }}">
+    <span class="brand-mark"><i data-lucide="sparkles"></i></span>
+    <span class="sb-text">AI Analyst <span class="badge text-bg-primary ms-1" style="font-size:.62rem">BI</span></span>
+  </a>
+
+  <div class="sb-section">Analytics Platform</div>
+  <nav class="nav flex-column">
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.dashboard' }}" href="{{ url_for('main.dashboard') }}">
+      <i data-lucide="layout-dashboard"></i><span class="sb-text">Dashboard</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.datasets_page' }}" href="{{ url_for('main.datasets_page') }}">
+      <i data-lucide="database"></i><span class="sb-text">Datasets</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.agents_page' }}" href="{{ url_for('main.agents_page') }}">
+      <i data-lucide="bot"></i><span class="sb-text">AI Agents</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.history' }}" href="{{ url_for('main.history') }}">
+      <i data-lucide="history"></i><span class="sb-text">History</span>
+    </a>
+  </nav>
+
+  <div class="sb-section">Data Input</div>
+  <nav class="nav flex-column">
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.analyze' and initial_mode not in ('manual', 'chat_excel') }}" href="{{ url_for('main.analyze') }}">
+      <i data-lucide="upload-cloud"></i><span class="sb-text">Upload Dataset</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.manual_analysis' or (request.endpoint == 'main.analyze' and initial_mode == 'manual') }}" href="{{ url_for('main.manual_analysis') }}">
+      <i data-lucide="table-properties"></i><span class="sb-text">Manual Data Analysis</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'main.chat_to_excel' or (request.endpoint == 'main.analyze' and initial_mode == 'chat_excel') }}" href="{{ url_for('main.chat_to_excel') }}">
+      <i data-lucide="message-square-plus"></i><span class="sb-text">AI Chat-to-Excel</span>
+    </a>
+  </nav>
+
+  <div class="sb-section">BI Studio</div>
+  <nav class="nav flex-column">
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.dashboards' }}" href="{{ url_for('bi.dashboards') }}">
+      <i data-lucide="panels-top-left"></i><span class="sb-text">Dashboard Builder</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.studio' }}" href="{{ url_for('bi.studio') }}">
+      <i data-lucide="bar-chart-3"></i><span class="sb-text">Visualization Studio</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.modeling' }}" href="{{ url_for('bi.modeling') }}">
+      <i data-lucide="network"></i><span class="sb-text">Data Modeling</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.sql_workspace' }}" href="{{ url_for('bi.sql_workspace') }}">
+      <i data-lucide="terminal"></i><span class="sb-text">SQL Workspace</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.reports_builder' }}" href="{{ url_for('bi.reports_builder') }}">
+      <i data-lucide="file-spreadsheet"></i><span class="sb-text">Reports</span>
+    </a>
+    <a class="nav-link {{ 'active' if request.endpoint == 'bi.ai_insights' }}" href="{{ url_for('bi.ai_insights') }}">
+      <i data-lucide="brain-circuit"></i><span class="sb-text">AI Insights</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <div class="d-flex align-items-center gap-2 mb-2 px-1 user-meta">
+      <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold" style="width:32px;height:32px;">
+        {{ current_user.username[0]|upper }}
+      </div>
+      <div class="small text-truncate">
+        <div class="fw-semibold text-truncate">{{ current_user.username }}</div>
+        <div class="text-body-secondary" style="font-size:.72rem">Enterprise BI</div>
+      </div>
+    </div>
+    <button class="btn btn-sm btn-outline-secondary w-100 mb-2 d-flex align-items-center justify-content-center gap-2" id="themeToggle">
+      <i data-lucide="sun-moon" style="width:15px;height:15px"></i><span class="sb-text">Appearance</span>
+    </button>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2">
+        <i data-lucide="log-out" style="width:15px;height:15px"></i><span class="sb-text">Log out</span>
+      </button>
+    </form>
+  </div>
+</aside>
+
+<div class="main-shell">
+  <header class="topbar">
+    <button class="btn btn-sm btn-outline-secondary" id="sidebarToggle" title="Toggle sidebar">
+      <i data-lucide="panel-left" style="width:16px;height:16px"></i>
+    </button>
+    <div class="small text-body-secondary d-none d-md-flex align-items-center gap-2">
+      <span>Workspace</span><span>/</span><span class="fw-semibold text-body">{% block breadcrumb %}Dashboard{% endblock %}</span>
+    </div>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="live-clock d-none d-lg-flex align-items-center gap-1" id="liveClock">
+        <i data-lucide="clock" style="width:13px;height:13px"></i><span>--:--:--</span>
+      </div>
+      <div class="dropdown">
+        <button class="btn btn-sm btn-outline-secondary position-relative" id="notifBell" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+          <i data-lucide="bell" style="width:16px;height:16px"></i>
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notifBadge" style="font-size:.6rem">0</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end p-0 shadow" style="width:320px;max-height:380px;overflow-y:auto;">
+          <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+            <span class="fw-semibold small">Notifications</span>
+            <button class="btn btn-link btn-sm p-0 text-decoration-none" id="markNotifRead">Mark all read</button>
+          </div>
+          <div id="notifList" class="list-group list-group-flush small"></div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1" id="aiDrawerToggle" title="Toggle AI Assistant">
+        <i data-lucide="sparkles" style="width:15px;height:15px"></i><span class="d-none d-sm-inline">AI Assistant</span>
+      </button>
+      <a class="btn btn-sm btn-primary d-none d-sm-inline-flex align-items-center gap-1" href="{{ url_for('main.analyze') }}">
+        <i data-lucide="plus" style="width:15px;height:15px"></i><span>New Analysis</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="content">
+{% else %}
+<button class="btn btn-sm btn-outline-secondary theme-fab" id="themeToggle"><i data-lucide="sun-moon" style="width:16px;height:16px"></i></button>
+<main class="auth-wrap">
+{% endif %}
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="alert alert-{{ cat }} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% if current_user.is_authenticated %}
+</div>
+
+<!-- Docked Global AI Assistant Drawer -->
+<aside class="ai-drawer" id="aiDrawer">
+  <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+    <div class="d-flex align-items-center gap-2 fw-semibold">
+      <span class="brand-mark" style="width:28px;height:28px;min-width:28px"><i data-lucide="sparkles" style="width:15px;height:15px"></i></span>
+      <span>AI BI Assistant</span>
+    </div>
+    <div class="d-flex gap-1">
+      <button class="btn btn-sm btn-outline-secondary" id="drawerClearChat" title="Clear history"><i data-lucide="trash-2" style="width:14px;height:14px"></i></button>
+      <button class="btn btn-sm btn-outline-secondary" id="drawerClose" title="Close"><i data-lucide="x" style="width:14px;height:14px"></i></button>
+    </div>
+  </div>
+  <div class="px-3 py-2 border-bottom d-flex gap-2 align-items-center">
+    <select class="form-select form-select-sm" id="drawerDatasetSelect">
+      <option value="">Select dataset…</option>
+    </select>
+    <label class="btn btn-sm btn-outline-primary mb-0 text-nowrap" title="Upload CSV, Excel, PDF, or JSON">
+      <i data-lucide="upload" style="width:14px;height:14px"></i>
+      <input type="file" id="drawerFileInput" accept=".csv,.xlsx,.pdf,.json" hidden>
+    </label>
+  </div>
+  <div class="ai-chat-feed" id="drawerChatFeed">
+    <div class="msg assistant">Ask any question about your datasets, generate charts, detect unusual patterns, or auto-build a BI dashboard!</div>
+  </div>
+  <div class="px-3 pt-2 border-top">
+    <div class="d-flex flex-wrap gap-1 mb-2">
+      <button class="btn btn-outline-secondary btn-sm chip drawer-chip" type="button">What are my top five products?</button>
+      <button class="btn btn-outline-secondary btn-sm chip drawer-chip" type="button">Which region generates the highest revenue?</button>
+      <button class="btn btn-outline-secondary btn-sm chip drawer-chip" type="button">Show monthly revenue trends.</button>
+      <button class="btn btn-outline-secondary btn-sm chip drawer-chip" type="button">Identify unusual patterns in my dataset.</button>
+    </div>
+    <div class="input-group input-group-sm pb-3">
+      <input type="text" class="form-control" id="drawerPrompt" placeholder="Ask anything about your data…">
+      <button class="btn btn-primary" id="drawerSendBtn"><i data-lucide="send" style="width:14px;height:14px"></i></button>
+    </div>
+  </div>
+</aside>
+{% endif %}
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index:1060"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

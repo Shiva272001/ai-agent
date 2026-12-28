@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · AI Data Analyst BI{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<!-- Personalized Welcome + Quick Actions -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h3 class="mb-1 fw-bold"><span id="welcomeGreeting">Welcome back</span>, {{ current_user.username }}</h3>
+    <div class="text-body-secondary small d-flex flex-wrap align-items-center gap-2">
+      <span>Here is your real-time analytics &amp; BI overview.</span>
+      <span class="badge text-bg-{{ 'success' if gemini_ready else 'warning' }}">
+        Gemini {{ 'Connected' if gemini_ready else 'Rule-Based Mode' }}
+      </span>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1" href="{{ url_for('main.datasets_page') }}">
+      <i data-lucide="upload" style="width:15px;height:15px"></i> Upload Dataset
+    </a>
+    <a class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1" href="{{ url_for('bi.dashboards') }}">
+      <i data-lucide="panels-top-left" style="width:15px;height:15px"></i> BI Dashboard Builder
+    </a>
+    <a class="btn btn-primary btn-sm d-flex align-items-center gap-1" href="{{ url_for('main.analyze') }}">
+      <i data-lucide="sparkles" style="width:15px;height:15px"></i> Run AI Analysis
+    </a>
+  </div>
+</div>
+
+<!-- 6 Interactive Clickable Analytics Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card kpi-featured h-100" href="{{ url_for('main.datasets_page') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">Total Datasets</span>
+          <span class="kpi-icon-badge"><i data-lucide="database" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiDatasets">{{ stats.datasets }}</div>
+        <div class="small text-primary mt-1">Manage files →</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card h-100" href="{{ url_for('main.history') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">Total Analyses</span>
+          <span class="kpi-icon-badge"><i data-lucide="activity" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiRuns">{{ stats.runs }}</div>
+        <div class="small text-body-secondary mt-1">View all runs →</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card h-100" href="{{ url_for('main.history', status='completed') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">Completed</span>
+          <span class="kpi-icon-badge text-success" style="background:rgba(16,185,129,.12)"><i data-lucide="check-circle-2" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiCompleted">{{ stats.completed }}</div>
+        <div class="small text-success mt-1">View results →</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card h-100" href="{{ url_for('main.history', has_report='1') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">PDF Reports</span>
+          <span class="kpi-icon-badge" style="color:#8b5cf6;background:rgba(139,92,246,.12)"><i data-lucide="file-text" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiReports">{{ stats.reports }}</div>
+        <div class="small text-body-secondary mt-1">Downloads →</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card h-100" href="{{ url_for('main.history', status='failed') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">Failed Analyses</span>
+          <span class="kpi-icon-badge text-danger" style="background:rgba(239,68,68,.12)"><i data-lucide="alert-triangle" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiFailed">{{ stats.failed }}</div>
+        <div class="small text-body-secondary mt-1">Inspect logs →</div>
+      </div>
+    </a>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <a class="card kpi-card h-100" href="{{ url_for('main.agents_page') }}">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-body-secondary small fw-medium">Active AI Agents</span>
+          <span class="kpi-icon-badge" style="color:#06b6d4;background:rgba(6,182,212,.12)"><i data-lucide="bot" style="width:18px;height:18px"></i></span>
+        </div>
+        <div class="kpi-val" id="kpiAgents">{{ stats.active_agents }}</div>
+        <div class="small text-info mt-1">Monitor pipeline →</div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- Advanced Data Visualization Controls -->
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="fw-semibold d-flex align-items-center gap-2">
+      <i data-lucide="bar-chart-3" style="width:18px;height:18px"></i>
+      <span>Interactive Data Explorer</span>
+      <span class="badge text-bg-primary d-none" id="dashGrowthBadge"></span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2" id="dashFiltersBar">
+      <select class="form-select form-select-sm" id="dashDatasetSel" style="width:auto;min-width:170px">
+        <option value="">Latest Dataset</option>
+      </select>
+      <input type="date" class="form-control form-control-sm" id="dashStartDate" style="width:auto" title="Start date">
+      <input type="date" class="form-control form-control-sm" id="dashEndDate" style="width:auto" title="End date">
+      <select class="form-select form-select-sm" id="dashCategorySel" style="width:auto;min-width:140px">
+        <option value="">All Categories</option>
+      </select>
+      <button class="btn btn-sm btn-outline-secondary" id="dashResetFilters">Reset</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div id="dashEmptyState" class="text-center py-5 d-none">
+      <i data-lucide="database" class="text-primary mb-2" style="width:40px;height:40px"></i>
+      <h5>No datasets uploaded yet</h5>
+      <p class="text-body-secondary small mb-3">Upload a CSV, Excel, JSON, or PDF file—or load the sample sales dataset to explore interactive charts immediately.</p>
+      <div class="d-flex justify-content-center gap-2">
+        <button class="btn btn-primary btn-sm" id="loadSampleBtn"><i data-lucide="sparkles" style="width:15px;height:15px"></i> Load Sample Sales Data</button>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('main.datasets_page') }}">Upload File</a>
+      </div>
+    </div>
+
+    <div id="dashChartsArea">
+      <div class="row g-3 mb-3">
+        <div class="col-lg-8">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box" id="chartMonthlyRevenue"></div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box" id="chartRegionalPie"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-lg-6">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box-sm" id="chartTopProducts"></div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box-sm" id="chartSalesGrowth"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box-sm" id="chartMonthlyComparison"></div>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <div class="border rounded-3 p-2 h-100">
+            <div class="chart-box-sm" id="chartDatasetDistribution"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recently Uploaded Datasets & Recent Analysis Activity -->
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+        <span>Recently Uploaded Datasets</span>
+        <a class="small text-decoration-none" href="{{ url_for('main.datasets_page') }}">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for d in recent_datasets %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ url_for('main.datasets_page', dataset=d.id) }}">
+          <div class="text-truncate">
+            <div class="fw-medium text-truncate">{{ d.original_name }}</div>
+            <div class="small text-body-secondary">{{ '{:,}'.format(d.n_rows) }} rows · {{ d.n_cols }} cols · {{ d.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+          <span class="badge text-bg-secondary text-uppercase">{{ d.file_type or 'csv' }}</span>
+        </a>
+        {% else %}
+        <div class="list-group-item text-body-secondary small py-4 text-center">No datasets uploaded yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center fw-semibold">
+        <span>Recent Analysis Activity</span>
+        <a class="small text-decoration-none" href="{{ url_for('main.history') }}">Full history</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for r in recent %}
+        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" href="{{ url_for('main.analyze', run=r.id) }}">
+          <div class="text-truncate me-2">
+            <div class="fw-medium text-truncate">{{ r.prompt }}</div>
+            <div class="small text-body-secondary">{{ r.dataset.original_name }} · {{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+          </div>
+          <span class="badge text-bg-{{ {'completed':'success','failed':'danger','running':'warning'}.get(r.status,'secondary') }}">{{ r.status }}</span>
+        </a>
+        {% else %}
+        <div class="list-group-item text-body-secondary small py-4 text-center">No analyses yet. Start your first one!</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

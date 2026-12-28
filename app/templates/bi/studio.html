@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Visualization Studio · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / Visualization Studio{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">Tableau-Style Visualization Studio</h3>
+    <div class="text-body-secondary small">Drag dimensions &amp; measures into shelves, switch between 17 chart types, filter, and publish to dashboards.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-outline-secondary btn-sm" id="studioExportCsv"><i data-lucide="download" style="width:14px;height:14px"></i> Export CSV</button>
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addToDashModal"><i data-lucide="plus-square" style="width:14px;height:14px"></i> Add to Dashboard</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Left Data Shelf -->
+  <div class="col-lg-3">
+    <div class="card mb-3">
+      <div class="card-header fw-semibold small">1. Data Source &amp; Fields</div>
+      <div class="card-body">
+        <select class="form-select form-select-sm mb-2" id="studioDataset">
+          {% for d in datasets %}<option value="{{ d.id }}" {{ 'selected' if selected_dataset == d.id }}>{{ d.original_name }}</option>{% endfor %}
+          {% if not datasets %}<option value="">No datasets uploaded</option>{% endif %}
+        </select>
+        <div class="form-check form-switch small mb-3">
+          <input class="form-check-input" type="checkbox" id="studioUseModel">
+          <label class="form-check-label" for="studioUseModel">Include Data Model Joins &amp; DAX Fields</label>
+        </div>
+        <div class="small fw-semibold text-body-secondary mb-1">Dimensions &amp; Dates (drag)</div>
+        <div id="studioDimensions" class="mb-3"></div>
+        <div class="small fw-semibold text-body-secondary mb-1">Measures (drag)</div>
+        <div id="studioMeasures"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold small">2. Chart Type</div>
+      <div class="card-body p-2">
+        <div class="row g-1" id="studioChartTypes">
+          {% for ct in chart_types %}
+          <div class="col-6">
+            <button type="button" class="btn btn-sm btn-outline-secondary w-100 text-start d-flex align-items-center gap-1 studio-ct-btn {{ 'active' if ct.id == 'bar' }}" data-type="{{ ct.id }}">
+              <i data-lucide="{{ ct.icon }}" style="width:13px;height:13px"></i><span class="text-truncate small">{{ ct.label }}</span>
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Shelves + Canvas -->
+  <div class="col-lg-9">
+    <div class="card mb-3">
+      <div class="card-body">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">X-Axis / Dimension</label>
+            <div class="drop-well" id="wellX" data-well="x"><span class="small text-body-secondary">Drop field or select</span></div>
+            <select class="form-select form-select-sm mt-1" id="studioX"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Y-Axis / Measure</label>
+            <div class="drop-well" id="wellY" data-well="y"><span class="small text-body-secondary">Drop field or select</span></div>
+            <select class="form-select form-select-sm mt-1" id="studioY"></select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Group / Color / Breakdown</label>
+            <div class="drop-well" id="wellGroup" data-well="group"><span class="small text-body-secondary">Optional</span></div>
+            <select class="form-select form-select-sm mt-1" id="studioGroup"><option value="">None</option></select>
+          </div>
+        </div>
+
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Aggregation</label>
+            <select class="form-select form-select-sm" id="studioAgg">
+              <option value="sum">SUM</option><option value="mean">AVG</option><option value="count">COUNT</option>
+              <option value="median">MEDIAN</option><option value="min">MIN</option><option value="max">MAX</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Sort</label>
+            <select class="form-select form-select-sm" id="studioSort">
+              <option value="desc">Descending</option><option value="asc">Ascending</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Top Limit</label>
+            <input type="number" class="form-control form-control-sm" id="studioLimit" value="15" min="1" max="200">
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1">Accent Color</label>
+            <input type="color" class="form-control form-control-sm form-control-color w-100" id="studioColor" value="#6366f1">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1">Custom Title</label>
+            <div class="input-group input-group-sm">
+              <input type="text" class="form-control" id="studioTitle" placeholder="Auto title…">
+              <button class="btn btn-primary" id="studioRenderBtn">Render</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Inline Filters Row -->
+        <div class="row g-2 mt-2 pt-2 border-top align-items-end">
+          <div class="col-md-3">
+            <label class="form-label small mb-1">Date From</label>
+            <input type="date" class="form-control form-control-sm" id="studioDateFrom">
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small mb-1">Date To</label>
+            <input type="date" class="form-control form-control-sm" id="studioDateTo">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1">Search Filter</label>
+            <input type="search" class="form-control form-control-sm" id="studioSearchFilter" placeholder="Filter records…">
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-sm btn-outline-secondary w-100" id="studioClearFilters">Reset Filters</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-semibold" id="studioOutputTitle">Visualization Canvas</span>
+        <span class="badge text-bg-secondary" id="studioTypeBadge">bar</span>
+      </div>
+      <div class="card-body">
+        <div id="studioCanvas" style="min-height:430px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add to Dashboard Modal -->
+<div class="modal fade" id="addToDashModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Save Chart to BI Dashboard</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Select Dashboard</label>
+          <select class="form-select" id="targetDashSelect">
+            {% for d in dashboards %}<option value="{{ d.id }}">{{ d.title }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Or Create New Dashboard</label>
+          <input type="text" class="form-control" id="newDashNameFromStudio" placeholder="Optional new dashboard title…">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="confirmSaveWidget">Save Widget</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bi_studio.js') }}"></script>
+{% endblock %}
+

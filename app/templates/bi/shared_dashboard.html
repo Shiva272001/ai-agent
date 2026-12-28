@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ dashboard.title }} · Shared BI Dashboard{% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h3 class="mb-0 fw-bold">{{ dashboard.title }}</h3>
+      <div class="text-body-secondary small">{{ dashboard.description or 'Shared BI Dashboard' }} · Access: <span class="badge text-bg-info">{{ permission }}</span></div>
+    </div>
+  </div>
+  <div class="row g-3" id="sharedGrid"></div>
+</div>
+<div id="sharedMeta" data-token="{{ dashboard.share_token }}" hidden></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const token = document.getElementById('sharedMeta').dataset.token;
+  fetch(`/api/bi/shared/${token}/render`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    .then(r => r.json()).then(d => {
+      const grid = document.getElementById('sharedGrid');
+      (d.items || []).forEach((item, idx) => {
+        const res = item.rendered || {};
+        const col = document.createElement('div');
+        col.className = res.kpi ? 'col-md-4' : 'col-lg-6';
+        col.innerHTML = `<div class="card h-100"><div class="card-header fw-semibold small">${res.title || 'Widget'}</div><div class="card-body" id="sh-${idx}" style="min-height:220px"></div></div>`;
+        grid.appendChild(col);
+        if (res.kpi) {
+          document.getElementById(`sh-${idx}`).innerHTML = `<div class="display-5 fw-bold text-primary">${Number(res.kpi.value).toLocaleString()}</div><div class="small text-body-secondary">${res.kpi.label}</div>`;
+        } else if (res.plotly) {
+          Plotly.newPlot(`sh-${idx}`, res.plotly.data, { ...res.plotly.layout, autosize: true, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)' }, { responsive: true, displaylogo: false });
+        }
+      });
+    });
+})();
+</script>
+{% endblock %}
+

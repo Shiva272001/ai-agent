@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Report Builder · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / Report Builder{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">Enterprise Report Builder</h3>
+    <div class="text-body-secondary small">Compose multi-page branded reports with charts, tables, KPIs, and export to PDF or Excel.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-sm btn-outline-secondary" id="saveTemplateBtn"><i data-lucide="save" style="width:14px;height:14px"></i> Save Template</button>
+    <button class="btn btn-sm btn-outline-success" id="exportReportExcelBtn"><i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i> Export Excel</button>
+    <button class="btn btn-sm btn-primary" id="exportReportPdfBtn"><i data-lucide="file-text" style="width:14px;height:14px"></i> Export PDF</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header fw-semibold small">Branding &amp; Page Layout</div>
+      <div class="card-body">
+        <div class="mb-2"><label class="form-label small mb-1">Report Title</label><input type="text" class="form-control form-control-sm" id="repTitle" value="Quarterly Business Performance Report"></div>
+        <div class="mb-2"><label class="form-label small mb-1">Company / Brand Name</label><input type="text" class="form-control form-control-sm" id="repCompany" value="Enterprise BI Analytics"></div>
+        <div class="row g-2 mb-2">
+          <div class="col-4"><label class="form-label small mb-1">Color</label><input type="color" class="form-control form-control-sm form-control-color w-100" id="repColor" value="#4f46e5"></div>
+          <div class="col-4"><label class="form-label small mb-1">Page</label><select class="form-select form-select-sm" id="repSize"><option value="A4">A4</option><option value="LETTER">Letter</option></select></div>
+          <div class="col-4"><label class="form-label small mb-1">Orientation</label><select class="form-select form-select-sm" id="repOrient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></div>
+        </div>
+        <label class="form-label small mb-1">Default Dataset for Blocks</label>
+        <select class="form-select form-select-sm" id="repDataset">
+          {% for d in datasets %}<option value="{{ d.id }}">{{ d.original_name }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header fw-semibold small">Add Report Section</div>
+      <div class="card-body d-grid gap-2">
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="heading">+ Section Heading</button>
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="text">+ Narrative Text Block</button>
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="kpi">+ KPI Summary Card</button>
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="chart">+ Data Visualization Chart</button>
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="table">+ Data Summary Table</button>
+        <button class="btn btn-sm btn-outline-secondary text-start" data-add-block="page_break">+ Page Break (Multi-Page)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold small">Saved Templates</div>
+      <div class="list-group list-group-flush small" id="repTemplatesList">
+        {% for t in templates %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <button class="btn btn-link btn-sm p-0 text-start text-decoration-none load-tpl-btn" data-id="{{ t.id }}">{{ t.title }}</button>
+          <button class="btn btn-sm btn-outline-danger py-0 px-1 del-tpl-btn" data-id="{{ t.id }}">×</button>
+        </div>
+        {% else %}<div class="list-group-item text-body-secondary">No saved templates yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+        <span>Report Structure &amp; Live Blocks</span>
+        <span class="small text-body-secondary" id="repBlockCount">0 blocks</span>
+      </div>
+      <div class="card-body" id="repBlocksContainer"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bi_reports.js') }}"></script>
+{% endblock %}
+

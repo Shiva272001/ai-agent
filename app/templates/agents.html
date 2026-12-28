@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}AI Agents · AI Data Analyst BI{% endblock %}
+{% block breadcrumb %}AI Agents{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h3 class="mb-0 fw-bold">AI Agent Monitoring</h3>
+    <div class="text-body-secondary small">Live LangGraph multi-agent orchestration status, task progress, and execution history.</div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <span class="badge text-bg-success" id="agentsLivePill">Live Polling (3s)</span>
+    <button class="btn btn-sm btn-outline-secondary" id="refreshAgentsBtn"><i data-lucide="refresh-cw" style="width:14px;height:14px"></i> Refresh</button>
+  </div>
+</div>
+
+<div class="row g-3 mb-4" id="agentsCardsGrid"></div>
+
+<div class="card">
+  <div class="card-header fw-semibold d-flex justify-content-between align-items-center">
+    <span>Execution History</span>
+    <span class="small text-body-secondary" id="agentsHistCount"></span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 small">
+      <thead><tr><th>Run #</th><th>Agent</th><th>Dataset</th><th>Status</th><th>Task Output</th><th>Duration</th><th>Timestamp</th></tr></thead>
+      <tbody id="agentsHistBody"></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/agents.js') }}"></script>
+{% endblock %}
+

@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}SQL Workspace · BI Studio{% endblock %}
+{% block breadcrumb %}BI Studio / SQL Workspace{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h3 class="mb-0 fw-bold">SQL Workspace &amp; Data Connectors</h3>
+    <div class="text-body-secondary small">Run secure read-only SQL queries over uploaded datasets or connected SQLite, MySQL, and PostgreSQL sources.</div>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#connectorModal"><i data-lucide="plug" style="width:14px;height:14px"></i> Add Connector</button>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Schema & Connections Left Panel -->
+  <div class="col-lg-3">
+    <div class="card mb-3">
+      <div class="card-header fw-semibold small">Database / Connector</div>
+      <div class="card-body">
+        <select class="form-select form-select-sm mb-2" id="sqlSourceSelect">
+          <option value="">Uploaded Datasets (In-Memory SQLite)</option>
+          {% for s in sources %}<option value="{{ s.id }}">{{ s.name }} ({{ s.connector_type|upper }})</option>{% endfor %}
+        </select>
+        <div id="connectorsList" class="small"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header fw-semibold small d-flex justify-content-between align-items-center">
+        <span>Schema Browser</span>
+        <button class="btn btn-link btn-sm p-0" id="refreshSchemaBtn">Refresh</button>
+      </div>
+      <div class="card-body p-2" id="sqlSchemaTree" style="max-height:360px;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- SQL Editor + Results -->
+  <div class="col-lg-9">
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold small">SQL Editor (Read-only SELECT / WITH / PRAGMA)</span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" id="saveQueryModalBtn" data-bs-toggle="modal" data-bs-target="#saveSqlModal">Save Query</button>
+          <button class="btn btn-sm btn-primary" id="runSqlBtn"><i data-lucide="play" style="width:14px;height:14px"></i> Run Query</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div id="monacoSqlHost" class="monaco-box"></div>
+        <textarea id="sqlFallbackEditor" class="form-control font-monospace d-none" rows="8" placeholder="SELECT * FROM sales_data LIMIT 25;"></textarea>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-semibold small">Query Results <span class="text-body-secondary fw-normal" id="sqlStatsLabel"></span></span>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-outline-secondary" id="exportSqlCsv">Export CSV</button>
+          <button class="btn btn-sm btn-outline-secondary" id="exportSqlXlsx">Export Excel</button>
+        </div>
+      </div>
+      <div class="table-responsive" style="max-height:360px">
+        <table class="table table-sm table-striped table-hover mb-0 small" id="sqlResultsTable">
+          <tbody><tr><td class="text-center text-body-secondary py-4">Click a table on the left or run a SELECT query.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="card h-100"><div class="card-header fw-semibold small">Saved Queries</div>
+          <div class="list-group list-group-flush small" id="savedQueriesList" style="max-height:220px;overflow-y:auto"></div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card h-100"><div class="card-header fw-semibold small">Query History</div>
+          <div class="list-group list-group-flush small" id="sqlHistoryList" style="max-height:220px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Data Connector Modal -->
+<div class="modal fade" id="connectorModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">New Data Connector</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small fw-semibold">Connection Name</label><input type="text" class="form-control form-control-sm" id="connName" placeholder="e.g. Production Analytics DB"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Connector Type</label>
+          <select class="form-select form-select-sm" id="connType">
+            <option value="sqlite">SQLite Database</option>
+            <option value="postgresql">PostgreSQL</option>
+            <option value="mysql">MySQL</option>
+            <option value="google_sheets">Google Sheets (Extensible Architecture)</option>
+          </select>
+        </div>
+        <div id="connSqliteFields" class="mb-2">
+          <label class="form-label small fw-semibold">SQLite File Path</label>
+          <input type="text" class="form-control form-control-sm" id="connPath" placeholder="C:\path\to\database.db">
+        </div>
+        <div id="connNetFields" class="d-none">
+          <div class="row g-2 mb-2">
+            <div class="col-8"><label class="form-label small">Host</label><input type="text" class="form-control form-control-sm" id="connHost" value="localhost"></div>
+            <div class="col-4"><label class="form-label small">Port</label><input type="number" class="form-control form-control-sm" id="connPort" value="5432"></div>
+          </div>
+          <div class="mb-2"><label class="form-label small">Database</label><input type="text" class="form-control form-control-sm" id="connDb"></div>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label small">Username</label><input type="text" class="form-control form-control-sm" id="connUser"></div>
+            <div class="col-6"><label class="form-label small">Password</label><input type="password" class="form-control form-control-sm" id="connPass"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="saveConnectorBtn">Save &amp; Test Connection</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Save SQL Modal -->
+<div class="modal fade" id="saveSqlModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Save SQL Query</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="mb-2"><label class="form-label small fw-semibold">Query Name</label><input type="text" class="form-control form-control-sm" id="savedQueryName" placeholder="e.g. Top Products Monthly"></div>
+        <div><label class="form-label small fw-semibold">Description</label><input type="text" class="form-control form-control-sm" id="savedQueryDesc"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary btn-sm" id="confirmSaveSql">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.0/min/vs/loader.js"></script>
+<script src="{{ url_for('static', filename='js/bi_sql.js') }}"></script>
+{% endblock %}
+
