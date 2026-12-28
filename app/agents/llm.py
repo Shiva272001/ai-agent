@@ -40,7 +40,7 @@ class GeminiClient:
         from google.genai import types
 
         if self._client is None:
-            self._client = genai.Client(api_key=self.api_key)
+            self._client = genai.Client(api_key=self.api_key, http_options=types.HttpOptions(timeout=25_000))
         cfg = types.GenerateContentConfig(
             system_instruction=system,
             temperature=0.2,
@@ -56,5 +56,9 @@ class GeminiClient:
             except Exception as e:  # network, quota, bad model name...
                 last = e
                 log.warning("Gemini call failed (attempt %s): %s", attempt + 1, e)
-                time.sleep(1.5 * (attempt + 1))
+                msg = str(e)
+                if any(code in msg for code in ("400", "401", "403", "404", "NOT_FOUND", "API_KEY")):
+                    break
+                if attempt < retries:
+                    time.sleep(1.5 * (attempt + 1))
         raise LLMError(f"Gemini request failed: {last}")

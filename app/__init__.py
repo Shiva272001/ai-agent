@@ -101,4 +101,13 @@ def create_app(config_object=Config):
     with app.app_context():
         db.create_all()
         _ensure_schema()
+        if not app.config.get("TESTING"):
+            from .models import AnalysisRun, utcnow
+            stale = AnalysisRun.query.filter(AnalysisRun.status.in_(("queued", "running"))).all()
+            if stale:
+                for r in stale:
+                    r.status = "failed"
+                    r.error = "Interrupted by server restart."
+                    r.finished_at = utcnow()
+                db.session.commit()
     return app
